@@ -1,0 +1,378 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+typedef struct {
+    char hoten[30];
+    int masv;
+    float d1, d2, d3;
+} Data;
+
+typedef struct tagNode {
+    Data infor;
+    struct tagNode *link;
+} Node;
+
+typedef struct {
+    Node *pHead;
+    Node *pTail;
+    int spt;
+} LList;
+
+void initList(LList *L) {
+    L->pHead = NULL;
+    L->pTail = NULL;
+    L->spt = 0;
+}
+
+int emptyList(LList L) {
+    return (L.spt == 0 || L.pHead == NULL);
+}
+
+Node* createNode(Data x) {
+    Node *pp = (Node *)malloc(sizeof(Node));
+    if (pp == NULL) {
+        printf("Khong du bo nho!\n");
+        return NULL;
+    }
+    pp->infor = x;
+    pp->link = NULL;
+    return pp;
+}
+
+void nhap(Data *x) {
+    printf("Nhap ma sv (<= 0 de huy): ");
+    scanf("%d", &(x->masv));
+    if (x->masv > 0) {
+        while (getchar() != '\n');
+        printf("Nhap ho ten sv: ");
+        fgets(x->hoten, sizeof(x->hoten), stdin);
+        x->hoten[strcspn(x->hoten, "\n")] = '\0';
+
+        printf("Nhap diem mon 1: ");
+        scanf("%f", &(x->d1));
+        printf("Nhap diem mon 2: ");
+        scanf("%f", &(x->d2));
+        printf("Nhap diem mon 3: ");
+        scanf("%f", &(x->d3));
+    }
+}
+
+void in(Data x) {
+    float dtb = (x.d1 + x.d2 + x.d3) / 3.0f;
+    printf("Ten: %-25s | Ma: %-6d | D1: %.2f | D2: %.2f | D3: %.2f | DTB: %.2f\n",
+           x.hoten, x.masv, x.d1, x.d2, x.d3, dtb);
+}
+
+void insert_Head(LList *L, Data x) {
+    Node *pp = createNode(x);
+    if (pp == NULL) return;
+
+    if (emptyList(*L)) {
+        L->pHead = pp;
+        L->pTail = pp;
+    } else {
+        pp->link = L->pHead;
+        L->pHead = pp;
+    }
+    L->spt++;
+}
+
+void insert_Tail(LList *L, Data x) {
+    Node *pp = createNode(x);
+    if (pp == NULL) return;
+
+    if (emptyList(*L)) {
+        L->pHead = pp;
+        L->pTail = pp;
+    } else {
+        L->pTail->link = pp;
+        L->pTail = pp;
+    }
+    L->spt++;
+}
+
+Node* findByMa(LList L, int ma) {
+    Node *pp = L.pHead;
+    while (pp != NULL) {
+        if (pp->infor.masv == ma) return pp;
+        pp = pp->link;
+    }
+    return NULL;
+}
+
+Node* findByTen(LList L, const char *ten) {
+    Node *pp = L.pHead;
+    while (pp != NULL) {
+        if (strcmp(pp->infor.hoten, ten) == 0) return pp;
+        pp = pp->link;
+    }
+    return NULL;
+}
+
+int insert_After(LList *L, int maTruoc, Data x) {
+    Node *q = findByMa(*L, maTruoc);
+    if (q == NULL) return 0;
+
+    Node *pp = createNode(x);
+    if (pp == NULL) return 0;
+
+    pp->link = q->link;
+    q->link = pp;
+    if (q == L->pTail) {
+        L->pTail = pp;
+    }
+    L->spt++;
+    return 1;
+}
+
+int deleteByMa(LList *L, int ma) {
+    if (emptyList(*L)) return 0;
+
+    Node *prev = NULL;
+    Node *curr = L->pHead;
+
+    while (curr != NULL && curr->infor.masv != ma) {
+        prev = curr;
+        curr = curr->link;
+    }
+    if (curr == NULL) return 0;
+
+    if (curr == L->pHead) {
+        L->pHead = curr->link;
+        if (curr == L->pTail) L->pTail = NULL;
+    } else {
+        prev->link = curr->link;
+        if (curr == L->pTail) L->pTail = prev;
+    }
+
+    free(curr);
+    L->spt--;
+    return 1;
+}
+
+int deleteByTen(LList *L, const char *ten) {
+    if (emptyList(*L)) return 0;
+
+    Node *prev = NULL;
+    Node *curr = L->pHead;
+
+    while (curr != NULL && strcmp(curr->infor.hoten, ten) != 0) {
+        prev = curr;
+        curr = curr->link;
+    }
+    if (curr == NULL) return 0;
+
+    if (curr == L->pHead) {
+        L->pHead = curr->link;
+        if (curr == L->pTail) L->pTail = NULL;
+    } else {
+        prev->link = curr->link;
+        if (curr == L->pTail) L->pTail = prev;
+    }
+
+    free(curr);
+    L->spt--;
+    return 1;
+}
+
+void sortByTen(LList *L) {
+    if (L->spt < 2) return;
+
+    for (Node *i = L->pHead; i != NULL; i = i->link) {
+        for (Node *j = i->link; j != NULL; j = j->link) {
+            if (strcmp(i->infor.hoten, j->infor.hoten) > 0) {
+                Data tmp = i->infor;
+                i->infor = j->infor;
+                j->infor = tmp;
+            }
+        }
+    }
+}
+
+void splitList(LList *L, LList *L1, LList *L2, int viTri) {
+    initList(L1);
+    initList(L2);
+    if (emptyList(*L)) return;
+
+    if (viTri <= 0) {
+        *L2 = *L;
+        initList(L);
+        return;
+    }
+    if (viTri >= L->spt) {
+        *L1 = *L;
+        initList(L);
+        return;
+    }
+
+    Node *curr = L->pHead;
+    for (int i = 1; i < viTri && curr != NULL; i++) {
+        curr = curr->link;
+    }
+
+    L1->pHead = L->pHead;
+    L1->pTail = curr;
+    L1->spt = viTri;
+
+    L2->pHead = curr->link;
+    L2->pTail = L->pTail;
+    L2->spt = L->spt - viTri;
+
+    L1->pTail->link = NULL;
+    initList(L);
+}
+
+void mergeList(LList *L1, LList *L2) {
+    if (emptyList(*L2)) return;
+
+    if (emptyList(*L1)) {
+        *L1 = *L2;
+    } else {
+        L1->pTail->link = L2->pHead;
+        L1->pTail = L2->pTail;
+        L1->spt += L2->spt;
+    }
+    initList(L2);
+}
+
+void processList(LList L) {
+    if (emptyList(L)) {
+        printf("Danh sach rong!\n");
+        return;
+    }
+    Node *pp = L.pHead;
+    int stt = 1;
+    while (pp != NULL) {
+        printf("%d. ", stt++);
+        in(pp->infor);
+        pp = pp->link;
+    }
+}
+
+void freeList(LList *L) {
+    Node *curr = L->pHead;
+    while (curr != NULL) {
+        Node *tmp = curr;
+        curr = curr->link;
+        free(tmp);
+    }
+    initList(L);
+}
+
+int main() {
+    LList L, L1, L2;
+    int kt = 0, chon, ma;
+    char ten[30];
+    Data x;
+
+    initList(&L);
+    initList(&L1);
+    initList(&L2);
+
+    do {
+        printf("\n===== CHUONG TRINH DSLK DON SINH VIEN (spt = %d) =====\n", L.spt);
+        printf("1. Them nut vao dau danh sach\n");
+        printf("2. Them nut vao cuoi danh sach\n");
+        printf("3. Them nut vao sau nut co ma SV\n");
+        printf("4. Xoa sinh vien theo ma\n");
+        printf("5. Xoa sinh vien theo ten\n");
+        printf("6. Tim kiem sinh vien theo ma\n");
+        printf("7. Tim kiem sinh vien theo ten\n");
+        printf("8. Sap xep danh sach theo ten (A-Z)\n");
+        printf("9. Duyet danh sach\n");
+        printf("10. Tach danh sach L thanh L1, L2\n");
+        printf("11. Ghep danh sach L2 vao cuoi L1 (roi gan lai cho L)\n");
+        printf("0. Thoat\n");
+        printf("Moi ban chon: ");
+        scanf("%d", &chon);
+
+        switch (chon) {
+            case 1:
+                nhap(&x);
+                if (x.masv > 0) insert_Head(&L, x);
+                break;
+            case 2:
+                nhap(&x);
+                if (x.masv > 0) insert_Tail(&L, x);
+                break;
+            case 3:
+                printf("Nhap ma SV can chen sau: ");
+                scanf("%d", &ma);
+                nhap(&x);
+                if (x.masv > 0) {
+                    if (insert_After(&L, ma, x)) printf("Chen thanh cong!\n");
+                    else printf("Khong tim thay ma SV %d!\n", ma);
+                }
+                break;
+            case 4:
+                printf("Nhap ma SV can xoa: ");
+                scanf("%d", &ma);
+                if (deleteByMa(&L, ma)) printf("Da xoa!\n");
+                else printf("Khong tim thay!\n");
+                break;
+            case 5:
+                while (getchar() != '\n');
+                printf("Nhap ho ten can xoa: ");
+                fgets(ten, sizeof(ten), stdin);
+                ten[strcspn(ten, "\n")] = '\0';
+                if (deleteByTen(&L, ten)) printf("Da xoa!\n");
+                else printf("Khong tim thay!\n");
+                break;
+            case 6: {
+                printf("Nhap ma SV can tim: ");
+                scanf("%d", &ma);
+                Node *kq = findByMa(L, ma);
+                if (kq != NULL) in(kq->infor);
+                else printf("Khong tim thay!\n");
+                break;
+            }
+            case 7: {
+                while (getchar() != '\n');
+                printf("Nhap ho ten can tim: ");
+                fgets(ten, sizeof(ten), stdin);
+                ten[strcspn(ten, "\n")] = '\0';
+                Node *kq = findByTen(L, ten);
+                if (kq != NULL) in(kq->infor);
+                else printf("Khong tim thay!\n");
+                break;
+            }
+            case 8:
+                sortByTen(&L);
+                printf("Da sap xep theo ten!\n");
+                break;
+            case 9:
+                processList(L);
+                break;
+            case 10: {
+                int k;
+                printf("Nhap so luong phan tu cua L1: ");
+                scanf("%d", &k);
+                splitList(&L, &L1, &L2, k);
+                printf("--- Danh sach L1 ---\n");
+                processList(L1);
+                printf("--- Danh sach L2 ---\n");
+                processList(L2);
+                break;
+            }
+            case 11:
+                mergeList(&L1, &L2);
+                L = L1;
+                initList(&L1);
+                printf("Da ghep L2 vao L1 va cap nhat lai L!\n");
+                processList(L);
+                break;
+            case 0:
+                freeList(&L);
+                freeList(&L1);
+                freeList(&L2);
+                printf("Bye bye\n");
+                kt = 1;
+                break;
+            default:
+                printf("Lua chon khong hop le!\n");
+        }
+    } while (kt == 0);
+
+    return 0;
+}
